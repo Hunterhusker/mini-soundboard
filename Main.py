@@ -152,8 +152,7 @@ class MP3Tile(QFrame):
 
     def get_config(self):
         return {
-            "path": str(self.file_path.resolve()),
-            "volume": self.volume_slider.value(),
+            "path": str(self.file_path.resolve())
         }
 
     @staticmethod
@@ -304,7 +303,6 @@ class MP3Player(QWidget):
             if not all(
                 isinstance(track, dict)
                 and isinstance(track.get("path"), str)
-                and isinstance(track.get("volume", 50), (int, float))
                 for track in tracks
             ):
                 raise ValueError("Invalid track configuration")
