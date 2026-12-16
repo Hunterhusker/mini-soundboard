@@ -27,7 +27,7 @@ class FileTile(QFrame):
             QSizePolicy.Policy.Fixed
         )
 
-        self.setFixedHeight(100)
+        self.setFixedHeight(120)
 
         self.file_path = Path(file_path)
 
