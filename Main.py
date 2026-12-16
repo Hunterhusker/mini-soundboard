@@ -18,7 +18,7 @@ from PySide6.QtWidgets import (
 from PySide6.QtMultimedia import QMediaPlayer, QAudioOutput
 
 
-class MP3Tile(QFrame):
+class FileTile(QFrame):
     def __init__(self, file_path, parent=None):
         super().__init__(parent)
 
@@ -109,13 +109,13 @@ class MP3Tile(QFrame):
     def update_play_button(self, state):
         if state == QMediaPlayer.PlaybackState.PlayingState:
             self.play_button.setText("Pause")
-            self.top_label = QLabel(f'{self.file_path.name} - Playing')
+            self.top_label.setText(f'{self.file_path.name} - Playing')
         elif state == QMediaPlayer.PlaybackState.PausedState:
             self.play_button.setText("Play")
-            self.top_label = QLabel(f'{self.file_path.name} - Paused')
+            self.top_label.setText(f'{self.file_path.name} - Paused')
         else:
             self.play_button.setText("Play")
-            self.top_label = QLabel(f'{self.file_path.name} - Stopped')
+            self.top_label.setText(f'{self.file_path.name} - Stopped')
 
     def update_position(self, position):
         if not self.position_slider.isSliderDown():
@@ -162,11 +162,11 @@ class MP3Tile(QFrame):
         return f"{minutes:02}:{seconds:02}"
 
 
-class MP3Player(QWidget):
+class PlayerUI(QWidget):
     def __init__(self):
         super().__init__()
 
-        self.setWindowTitle("Multi-Track MP3 Player")
+        self.setWindowTitle("Multi-Track Player")
         self.resize(900, 650)
 
         self.tiles = []
@@ -180,7 +180,7 @@ class MP3Player(QWidget):
         # Top controls
         toolbar = QHBoxLayout()
 
-        self.add_button = QPushButton("Add MP3")
+        self.add_button = QPushButton("Open File")
         self.add_button.clicked.connect(self.add_files)
 
         self.save_button = QPushButton("Save Config")
@@ -212,16 +212,16 @@ class MP3Player(QWidget):
     def add_files(self):
         files, _ = QFileDialog.getOpenFileNames(
             self,
-            "Select MP3 Files",
+            "Select Audio File",
             "",
-            "MP3 Files (*.mp3)"
+            "Audio Files (*.mp3 *.wav *.flac *.ogg *.opus *.aac *.m4a *.wma *.aiff *.ape);;All Files (*)"
         )
 
         for file_path in files:
             self.add_tile(file_path)
 
     def add_tile(self, file_path):
-        tile = MP3Tile(file_path, self.tile_container)
+        tile = FileTile(file_path, self.tile_container)
 
         self.tiles.append(tile)
 
@@ -335,7 +335,7 @@ class MP3Player(QWidget):
 if __name__ == "__main__":
     app = QApplication(sys.argv)
 
-    window = MP3Player()
+    window = PlayerUI()
     window.show()
 
     sys.exit(app.exec())
