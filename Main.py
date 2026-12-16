@@ -13,7 +13,7 @@ from PySide6.QtWidgets import (
     QSlider,
     QFileDialog,
     QScrollArea,
-    QFrame, QSizePolicy,
+    QFrame, QSizePolicy, QGridLayout,
 )
 from PySide6.QtMultimedia import QMediaPlayer, QAudioOutput
 
@@ -23,11 +23,11 @@ class MP3Tile(QFrame):
         super().__init__(parent)
 
         self.setSizePolicy(
-            QSizePolicy.Policy.Expanding,
+            QSizePolicy.Policy.Fixed,
             QSizePolicy.Policy.Fixed
         )
 
-        self.setFixedHeight(150)
+        self.setFixedHeight(100)
 
         self.file_path = Path(file_path)
 
@@ -49,7 +49,7 @@ class MP3Tile(QFrame):
         self.player.errorOccurred.connect(self.handle_error)
 
         if not self.file_path.exists():
-            self.status_label.setText("File not found")
+            self.top_label.setText("File not found")
 
     def setup_ui(self):
         self.setFrameShape(QFrame.Shape.StyledPanel)
@@ -58,13 +58,9 @@ class MP3Tile(QFrame):
         layout = QVBoxLayout(self)
 
         # Filename
-        self.filename_label = QLabel(self.file_path.name)
-        self.filename_label.setWordWrap(True)
-        self.filename_label.setStyleSheet("font-weight: bold;")
-
-        # Status
-        self.status_label = QLabel("Ready")
-        self.status_label.setAlignment(Qt.AlignmentFlag.AlignCenter)
+        self.top_label = QLabel(f'{self.file_path.name} - Ready')
+        self.top_label.setWordWrap(True)
+        self.top_label.setStyleSheet("font-weight: bold;")
 
         # Seek bar
         self.position_slider = QSlider(Qt.Orientation.Horizontal)
@@ -93,15 +89,14 @@ class MP3Tile(QFrame):
         controls.addWidget(self.remove_button)
 
         # Assemble
-        layout.addWidget(self.filename_label)
-        layout.addWidget(self.status_label)
+        layout.addWidget(self.top_label)
         layout.addWidget(self.position_slider)
         layout.addWidget(self.time_label)
         layout.addLayout(controls)
 
     def toggle_playback(self):
         if not self.file_path.exists():
-            self.status_label.setText("File not found")
+            self.top_label.setText("File not found")
             return
 
         if self.player.playbackState() == (
@@ -114,13 +109,13 @@ class MP3Tile(QFrame):
     def update_play_button(self, state):
         if state == QMediaPlayer.PlaybackState.PlayingState:
             self.play_button.setText("Pause")
-            self.status_label.setText("Playing")
+            self.top_label = QLabel(f'{self.file_path.name} - Playing')
         elif state == QMediaPlayer.PlaybackState.PausedState:
             self.play_button.setText("Play")
-            self.status_label.setText("Paused")
+            self.top_label = QLabel(f'{self.file_path.name} - Paused')
         else:
             self.play_button.setText("Play")
-            self.status_label.setText("Stopped")
+            self.top_label = QLabel(f'{self.file_path.name} - Stopped')
 
     def update_position(self, position):
         if not self.position_slider.isSliderDown():
@@ -143,7 +138,7 @@ class MP3Tile(QFrame):
 
     def handle_error(self, error, message):
         if error != QMediaPlayer.Error.NoError:
-            self.status_label.setText(f"Error: {message}")
+            self.top_label.setText(f"{self.file_path.name} - Error: {message}")
 
     def remove_tile(self):
         self.player.stop()
@@ -175,6 +170,7 @@ class MP3Player(QWidget):
         self.resize(900, 650)
 
         self.tiles = []
+        self._closing = False
 
         self.setup_ui()
 
@@ -205,7 +201,7 @@ class MP3Player(QWidget):
         self.scroll_area.setWidgetResizable(True)
 
         self.tile_container = QWidget()
-        self.grid = QVBoxLayout(self.tile_container)
+        self.grid = QGridLayout(self.tile_container)
         self.grid.setAlignment(Qt.AlignmentFlag.AlignTop)
         self.grid.setSpacing(10)
 
@@ -236,19 +232,31 @@ class MP3Player(QWidget):
         self.rearrange_tiles()
 
     def remove_from_list(self, tile):
-        if tile in self.tiles:
-            self.tiles.remove(tile)
+        if self._closing:
+            return
+
+        if tile not in self.tiles:
+            return
+
+        self.tiles.remove(tile)
+        tile.deleteLater()
 
         self.rearrange_tiles()
 
     def rearrange_tiles(self):
+        if self._closing:
+            return
+
         # Remove existing grid placements
         while self.grid.count():
             self.grid.takeAt(0)
 
-        # Single-column layout
+        # Two-column layout
         for index, tile in enumerate(self.tiles):
-            self.grid.addWidget(tile, index)
+            row = index // 3
+            column = index % 3
+
+            self.grid.addWidget(tile, row, column)
 
     def save_config(self):
         file_path, _ = QFileDialog.getSaveFileName(
@@ -318,6 +326,10 @@ class MP3Player(QWidget):
         # Restore tracks
         for track in tracks:
             self.add_tile(track["path"])
+
+    def closeEvent(self, event):
+        self._closing = True
+        event.accept()
 
 
 if __name__ == "__main__":
